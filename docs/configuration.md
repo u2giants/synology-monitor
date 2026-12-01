@@ -172,6 +172,20 @@ gating.
 | `NAS_EDGE2_API_SECRET` | Yes | — | |
 | `NAS_EDGE2_API_SIGNING_KEY` | Yes | — | |
 
+## DesignFlow GitHub webhook receiver
+
+The web service accepts GitHub-signed requests at `/api/github/designflow-release`
+from the six DesignFlow repositories. It sends eligible main/develop pushes and
+same-repository pull requests targeting main to the shared-db release observer.
+It cannot select another workflow or ref. Store all settings as Coolify
+runtime-only values. The signing value and GitHub App key are in 1Password.
+
+| Variable | Purpose |
+|---|---|
+| `DESIGNFLOW_RELEASE_WEBHOOK_SECRET` | Verify the signature on GitHub's raw request body |
+| `DESIGNFLOW_RELEASE_APP_ID` | Identify the dedicated release dispatch App |
+| `DESIGNFLOW_RELEASE_APP_KEY` | Sign the App request for short-lived access to shared-db Actions |
+
 ## Relay (`apps/relay`)
 
 | Variable | Required | Default | Notes |
