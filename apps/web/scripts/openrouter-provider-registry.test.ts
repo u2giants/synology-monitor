@@ -7,8 +7,8 @@ test("wildcard blocks win and blocked tips do not alter either request format", 
     { provider_slug: "family/*", status: "block", request_tips: { max_tokens_cap: 1 } },
     { provider_slug: "family/fast", status: "prefer", request_tips: null },
     { provider_slug: "preferred", status: "prefer", request_tips: { max_tokens_cap: 50, no_strict_schema: true } },
-  ], ["family/fast", "family/slow", "other"]);
-  const provider = { ignore: ["family/fast", "family/slow"], order: ["preferred"] };
+  ], ["family/fast", "family/slow", "family/fast/us", "other"]);
+  const provider = { ignore: ["family/fast", "family/slow", "family/fast/us"], order: ["preferred"] };
 
   assert.deepEqual(applyTextPolicy({ model: "model", max_tokens: 500 }, policy, "chat"), {
     model: "model", max_tokens: 50, provider,

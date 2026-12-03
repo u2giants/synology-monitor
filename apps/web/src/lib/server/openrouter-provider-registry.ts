@@ -3,7 +3,7 @@ import { Pool } from "pg";
 const OPENROUTER = "https://openrouter.ai/api/v1";
 const RULE_LIFETIME = 60 * 60 * 1000;
 const RETRY_DELAY = 30_000;
-const SLUG = /^[a-z0-9._-]+(?:\/[a-z0-9._-]+)?$/;
+const SLUG = /^[a-z0-9._-]+(?:\/[a-z0-9._-]+)*$/;
 
 type Tips = { max_tokens_cap?: number; no_strict_schema?: boolean };
 type Rule = { provider_slug: string; status: "allow" | "prefer" | "block"; request_tips: Tips | null };
@@ -129,7 +129,7 @@ export function applyTextPolicy<T extends OpenRouterPayload>(request: T, policy:
 
 type Outcome = "ok" | "http_error" | "timeout" | "schema_invalid" | "other";
 
-type Endpoint = { tag?: unknown; slug?: unknown; selected?: boolean; status?: number };
+type Endpoint = { tag?: unknown; slug?: unknown; provider?: unknown; selected?: boolean; status?: number };
 type ProviderResponse = {
   openrouter_metadata?: { endpoints?: { available?: Endpoint[] }; attempts?: Endpoint[] };
   error?: unknown;
@@ -143,7 +143,7 @@ function providerSlug(body: ProviderResponse) {
     ({ status }) => typeof status === "number" && status >= 200 && status < 300,
   ) ?? lastAttempt;
   const error = body.error as { metadata?: { provider_name?: unknown } } | undefined;
-  const candidate = served?.tag ?? served?.slug ?? error?.metadata?.provider_name ?? body.provider;
+  const candidate = served?.tag ?? served?.slug ?? served?.provider ?? error?.metadata?.provider_name ?? body.provider;
   if (typeof candidate !== "string") return "unknown";
   const slug = candidate.trim().toLowerCase().replace(/\s+/g, "-");
   return SLUG.test(slug) ? slug : "unknown";
