@@ -96,6 +96,8 @@ Coolify after the image is built has no effect — a new image build is required
 | `ANTHROPIC_API_KEY` | Anthropic / Claude provider for the 3-stage pipeline; presence lists its models in the live AI-stage dropdowns | Runtime |
 | `OPENAI_API_KEY` | OpenAI provider (3-stage pipeline + live dropdowns); also fallback signing key for copilot actions | Runtime |
 | `OPENROUTER_API_KEY` | Copilot chat + the **copilot** model-picker dropdown (`/api/models`, Settings page). Not used by the 3-stage AI-stage dropdowns | Runtime |
+| `OPENROUTER_REGISTRY_DATABASE_URL` | Server-only shared registry login for Copilot diagnosis and remediation. Needs the five rule fields and execute access to the observation function | Runtime |
+| `OPENROUTER_REGISTRY_CA_CERT` | Trusted Supabase pooler CA certificate in PEM form | Runtime |
 
 ### Optional AI providers
 
@@ -138,6 +140,16 @@ gating.
 | `COPILOT_ADMIN_EMAILS` | Comma-separated accounts allowed to execute copilot actions |
 
 ---
+
+
+The Copilot OpenRouter requests use the [company provider policy](https://github.com/popcre/shared-db/blob/main/docs/ai-provider-registry.md)
+with text and global scope. Settings reads the model catalog without a policy
+lookup because it sends no inference request. Configure a dedicated scoped
+login for the shared database before activating the integration. Put the
+login and CA in Coolify runtime settings. The connection URL omits query
+options. On refresh failure the app uses its last good rules. Without a
+successful read it defers the request. Call observations include provider,
+outcome and HTTP status where available.
 
 ## NAS API (`apps/nas-api`)
 

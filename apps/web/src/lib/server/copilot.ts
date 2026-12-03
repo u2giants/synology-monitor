@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { OPENROUTER_METADATA, prepareOpenRouter, reportOpenRouter } from "./openrouter-provider-registry";
 import { buildBackendFindingsPromptContext } from "@/lib/server/backend-findings";
 import { collectNasDiagnostics, executeNasCommand } from "@/lib/server/nas-api-client";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
@@ -46,6 +47,7 @@ function getOpenAIClient() {
   return new OpenAI({
     apiKey,
     baseURL: "https://openrouter.ai/api/v1",
+    defaultHeaders: OPENROUTER_METADATA,
   });
 }
 
@@ -469,26 +471,36 @@ export async function generateCopilotResponse(
     })),
   ];
 
-  const response = await client.responses.create({
+  const request = await prepareOpenRouter({
     model,
     reasoning: { effort: reasoningEffort },
     input: input as never,
     text: {
       format: {
-        type: "json_schema",
+        type: "json_schema" as const,
         name: "nas_copilot_response",
         schema: buildSchema(),
         strict: true,
       },
     },
-  });
-
-  const outputText = sanitizeJson(response.output_text ?? "");
-  const parsed = JSON.parse(outputText) as {
-    answer: string;
-    evidence_ids: string[];
-    proposed_actions: ToolProposal[];
-  };
+  }, "responses");
+  let response: OpenAI.Responses.Response;
+  try {
+    response = await client.responses.create(request);
+  } catch (error) {
+    const status = error instanceof OpenAI.APIError ? error.status : undefined;
+    await reportOpenRouter(model, status === 408 ? "timeout" : status ? "http_error" : "other",
+      error instanceof OpenAI.APIError ? { error: error.error } : {}, status);
+    throw error;
+  }
+  let parsed: { answer: string; evidence_ids: string[]; proposed_actions: ToolProposal[] };
+  try {
+    parsed = JSON.parse(sanitizeJson(response.output_text ?? ""));
+  } catch (error) {
+    await reportOpenRouter(model, "schema_invalid", response);
+    throw error;
+  }
+  await reportOpenRouter(model, "ok", response);
 
   // Combine Minimax diagnosis with GPT answer
   const combinedAnswer = minimaxDiagnosis.diagnosis !== "No question detected."
