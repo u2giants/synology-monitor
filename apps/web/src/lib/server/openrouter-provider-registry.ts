@@ -51,7 +51,7 @@ function registryDb() {
 const rulesFor = cached(async model => {
   const result = await registryDb().query<Rule>(
     `SELECT provider_slug, status, request_tips
-     FROM core.ai_provider_registry_effective
+     FROM core.ai_provider_registry
      WHERE model_id = $1 AND task_scope IN ('text', '*')
      ORDER BY task_scope, provider_slug`,
     [model],
@@ -152,7 +152,7 @@ function providerSlug(body: ProviderResponse) {
 export async function reportOpenRouter(model: string, outcome: Outcome, body: ProviderResponse = {}, status?: number) {
   try {
     await registryDb().query(
-      "SELECT core.report_ai_provider_observation($1, $2, 'text', 'monitor', $3, $4)",
+      "SELECT core.report_monitor_ai_provider_observation($1, $2, $3, $4)",
       [model.split(":")[0].toLowerCase(), providerSlug(body), outcome, status ? `http=${status}` : null],
     );
   } catch {

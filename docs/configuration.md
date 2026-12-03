@@ -96,7 +96,7 @@ Coolify after the image is built has no effect — a new image build is required
 | `ANTHROPIC_API_KEY` | Anthropic / Claude provider for the 3-stage pipeline; presence lists its models in the live AI-stage dropdowns | Runtime |
 | `OPENAI_API_KEY` | OpenAI provider (3-stage pipeline + live dropdowns); also fallback signing key for copilot actions | Runtime |
 | `OPENROUTER_API_KEY` | Copilot chat + the **copilot** model-picker dropdown (`/api/models`, Settings page). Not used by the 3-stage AI-stage dropdowns | Runtime |
-| `OPENROUTER_REGISTRY_DATABASE_URL` | Server-only shared registry login for Copilot diagnosis and remediation. Needs the five rule fields and execute access to the observation function | Runtime |
+| `OPENROUTER_REGISTRY_DATABASE_URL` | Server-only `monitor_ai_routing_runtime` login for Copilot diagnosis and remediation. Reads the five routing fields and calls `core.report_monitor_ai_provider_observation` | Runtime |
 | `OPENROUTER_REGISTRY_CA_CERT` | Trusted Supabase pooler CA certificate in PEM form | Runtime |
 
 ### Optional AI providers
