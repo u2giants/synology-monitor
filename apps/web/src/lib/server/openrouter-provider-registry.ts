@@ -32,20 +32,32 @@ function cached<T>(load: (model: string) => Promise<T>) {
 }
 
 let pool: Pool | undefined;
-function registryDb() {
-  const url = process.env.OPENROUTER_REGISTRY_DATABASE_URL;
+let reporterPool: Pool | undefined;
+function openRegistryPool(url: string | undefined) {
   const ca = process.env.OPENROUTER_REGISTRY_CA_CERT;
   if (!url || !ca) throw new Error("OpenRouter provider registry is not configured");
   // Keep TLS settings separate from the URL so pg cannot override certificate verification.
   const connection = new URL(url);
   if (connection.search) throw new Error("OpenRouter registry connection URL must omit query parameters");
-  return pool ??= new Pool({
+  return new Pool({
     connectionString: url,
     ssl: { ca, rejectUnauthorized: true },
     connectionTimeoutMillis: 3_000,
     query_timeout: 4_000,
     max: 2,
   }).on("error", () => console.warn("OpenRouter provider registry lost an idle connection"));
+}
+
+function registryDb() {
+  return pool ??= openRegistryPool(process.env.OPENROUTER_REGISTRY_DATABASE_URL);
+}
+
+export async function reportReviewerOpenRouter(model: string, provider: string, outcome: string, status: number | null) {
+  reporterPool ??= openRegistryPool(process.env.OPENROUTER_REVIEWER_REPORTER_DATABASE_URL);
+  await reporterPool.query(
+    "SELECT core.report_ai_devops_provider_observation($1, $2, $3, $4)",
+    [model, provider, outcome, status === null ? null : `http=${status}`],
+  );
 }
 
 const rulesFor = cached(async model => {

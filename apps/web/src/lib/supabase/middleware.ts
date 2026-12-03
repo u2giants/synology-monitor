@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/internal/issue-worker/")
+    || request.nextUrl.pathname === "/api/internal/openrouter-observations"
     || request.nextUrl.pathname === "/api/github/designflow-release") {
     return NextResponse.next({ request });
   }

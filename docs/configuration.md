@@ -98,6 +98,8 @@ Coolify after the image is built has no effect — a new image build is required
 | `OPENROUTER_API_KEY` | Copilot chat + the **copilot** model-picker dropdown (`/api/models`, Settings page). Not used by the 3-stage AI-stage dropdowns | Runtime |
 | `OPENROUTER_REGISTRY_DATABASE_URL` | Server-only `monitor_ai_routing_runtime` login for Copilot diagnosis and remediation. Reads the five routing fields and calls `core.report_monitor_ai_provider_observation` | Runtime |
 | `OPENROUTER_REGISTRY_CA_CERT` | Trusted Supabase pooler CA certificate in PEM form | Runtime |
+| `OPENROUTER_REVIEWER_REPORTER_DATABASE_URL` | Server-only `ai_devops_provider_reporter` login. Invokes only the ai-devops observation function | Runtime |
+| `OPENROUTER_REVIEWER_REPORTER_TOKEN` | Dedicated token for the internal reviewer observation endpoint. Share with ai-devops through its protected runtime store | Runtime |
 
 ### Optional AI providers
 
