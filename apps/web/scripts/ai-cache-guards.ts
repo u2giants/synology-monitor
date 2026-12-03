@@ -24,7 +24,7 @@ import { USAGE_NORMALIZERS } from "../src/lib/server/ai/usage";
 import type { AiProvider } from "@synology-monitor/shared";
 import type { ChatMessage } from "../src/lib/server/ai/providers/types";
 
-const EXPECTED_PROVIDERS: AiProvider[] = ["anthropic", "openai", "gemini", "deepseek", "qwen"];
+const EXPECTED_PROVIDERS: AiProvider[] = ["anthropic", "openai", "gemini", "deepseek", "qwen", "openrouter"];
 
 let failures = 0;
 function check(name: string, fn: () => void) {
@@ -142,6 +142,11 @@ const REPRESENTATIVE_USAGE: Record<AiProvider, unknown> = {
     prompt_tokens_details: { cached_tokens: 800 },
   },
   qwen: {
+    prompt_tokens: 1_000,
+    completion_tokens: 30,
+    prompt_tokens_details: { cached_tokens: 800 },
+  },
+  openrouter: {
     prompt_tokens: 1_000,
     completion_tokens: 30,
     prompt_tokens_details: { cached_tokens: 800 },

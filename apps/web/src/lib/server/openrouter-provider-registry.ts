@@ -1,6 +1,6 @@
 import { Pool } from "pg";
 
-const OPENROUTER = "https://openrouter.ai/api/v1";
+export const OPENROUTER = "https://openrouter.ai/api/v1";
 const RULE_LIFETIME = 60 * 60 * 1000;
 const RETRY_DELAY = 30_000;
 const SLUG = /^[a-z0-9._-]+(?:\/[a-z0-9._-]+)*$/;
@@ -115,6 +115,7 @@ export function resolveTextPolicy(rules: Rule[], endpoints: string[]): Policy {
 
 export type OpenRouterPayload = {
   model: string;
+  provider?: Record<string, unknown>;
   max_tokens?: number;
   max_output_tokens?: number;
   text?: { format?: { strict?: boolean } };
@@ -124,6 +125,7 @@ export function applyTextPolicy<T extends OpenRouterPayload>(request: T, policy:
   const { ignore, order, tips } = policy;
   const tokenField = mode === "chat" ? "max_tokens" : "max_output_tokens";
   const provider = {
+    ...request.provider,
     ...(ignore.length ? { ignore } : {}),
     ...(order.length ? { order } : {}),
   };
@@ -147,7 +149,7 @@ type ProviderResponse = {
   error?: unknown;
   provider?: unknown;
 };
-function providerSlug(body: ProviderResponse) {
+export function observedOpenRouterProvider(body: ProviderResponse) {
   const metadata = body.openrouter_metadata;
   const selected = metadata?.endpoints?.available?.find(endpoint => endpoint.selected);
   const lastAttempt = metadata?.attempts?.at(-1);
@@ -165,7 +167,7 @@ export async function reportOpenRouter(model: string, outcome: Outcome, body: Pr
   try {
     await registryDb().query(
       "SELECT core.report_monitor_ai_provider_observation($1, $2, $3, $4)",
-      [model.split(":")[0].toLowerCase(), providerSlug(body), outcome, status ? `http=${status}` : null],
+      [model.split(":")[0].toLowerCase(), observedOpenRouterProvider(body), outcome, status ? `http=${status}` : null],
     );
   } catch {
     console.warn("OpenRouter provider observation could not be recorded");
@@ -180,3 +182,12 @@ export async function prepareOpenRouter<T extends OpenRouterPayload>(request: T,
 }
 
 export const OPENROUTER_METADATA = { "X-OpenRouter-Metadata": "enabled" };
+
+export function configuredOpenRouterStageModel() {
+  const model = process.env.OPENROUTER_STAGE_MODEL?.trim();
+  if (!model) return null;
+  if (!/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i.test(model)) {
+    throw new Error("OPENROUTER_STAGE_MODEL must be an OpenRouter model ID in author/model format");
+  }
+  return { model, stageId: `openrouter/${model}` };
+}

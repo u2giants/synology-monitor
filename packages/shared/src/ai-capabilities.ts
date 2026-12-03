@@ -4,9 +4,8 @@
 // Pure data + pure functions only — this module is imported by BOTH the admin
 // UI (client component) and server code (the future provider client + the
 // ai-settings getters), so it must stay free of secrets, Node APIs, and
-// server-only imports. Model IDs are provider-NATIVE (no OpenRouter/aggregator
-// prefix): the rebuild calls provider SDKs directly and never routes the cached
-// inference path through an aggregator (PLAN.md §9.1).
+// server-only imports. Native stage model IDs keep their existing routing.
+// The opt-in OpenRouter route uses a distinct, explicitly namespaced ID.
 //
 // "Effort is not universal" (§8.3): each provider exposes a differently-shaped
 // reasoning control, and tool-use / structured-output support varies per model.
@@ -15,7 +14,7 @@
 // budget_tokens, OpenAI reasoning_effort enum, Gemini thinking config, …) or
 // omits the parameter when the selected model has no effort knob.
 
-export type AiProvider = "anthropic" | "openai" | "gemini" | "deepseek" | "qwen";
+export type AiProvider = "anthropic" | "openai" | "gemini" | "deepseek" | "qwen" | "openrouter";
 
 /**
  * Shape of a provider/model's reasoning-effort control. The admin effort control
@@ -56,7 +55,7 @@ export type CacheStyle =
   | "markers_session"; // Qwen/DashScope: markers + previous_response_id
 
 export interface ModelDescriptor {
-  /** Provider-native model id (NOT an aggregator id). */
+  /** The model id saved in stage settings. */
   id: string;
   provider: AiProvider;
   /** Human label for the admin dropdown. */
@@ -212,6 +211,7 @@ export const PROVIDER_CACHE_STYLE: Record<AiProvider, CacheStyle> = {
   deepseek: "automatic_prefix",
   gemini: "implicit_plus_explicit",
   qwen: "markers_session",
+  openrouter: "automatic_prefix",
 };
 
 /**
