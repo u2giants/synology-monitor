@@ -95,8 +95,8 @@ Coolify after the image is built has no effect — a new image build is required
 | `NAS_EDGE2_API_SIGNING_KEY` | Must match `NAS_API_APPROVAL_SIGNING_KEY` on NAS 2 | Runtime |
 | `ANTHROPIC_API_KEY` | Anthropic / Claude provider for the 3-stage pipeline; presence lists its models in the live AI-stage dropdowns | Runtime |
 | `OPENAI_API_KEY` | OpenAI provider (3-stage pipeline + live dropdowns); also fallback signing key for copilot actions | Runtime |
-| `OPENROUTER_API_KEY` | Copilot chat + the **copilot** model-picker dropdown (`/api/models`, Settings page). Not used by the 3-stage AI-stage dropdowns | Runtime |
-| `OPENROUTER_REGISTRY_DATABASE_URL` | Server-only `monitor_ai_routing_runtime` login for Copilot diagnosis and remediation. Reads the five routing fields and calls `core.report_monitor_ai_provider_observation` | Runtime |
+| `OPENROUTER_API_KEY` | OpenRouter Settings model catalog, legacy OpenRouter diagnosis and remediation clients, and a fallback for action signing | Runtime |
+| `OPENROUTER_REGISTRY_DATABASE_URL` | Server-only `monitor_ai_routing_runtime` login for the legacy OpenRouter text clients. Reads the five routing fields and calls `core.report_monitor_ai_provider_observation` | Runtime |
 | `OPENROUTER_REGISTRY_CA_CERT` | Trusted Supabase pooler CA certificate in PEM form | Runtime |
 | `OPENROUTER_REVIEWER_REPORTER_DATABASE_URL` | Server-only `ai_devops_provider_reporter` login. Invokes only the ai-devops observation function | Runtime |
 | `OPENROUTER_REVIEWER_REPORTER_TOKEN` | Dedicated token for the internal reviewer observation endpoint. Share with ai-devops through its protected runtime store | Runtime |
@@ -144,14 +144,16 @@ gating.
 ---
 
 
-The Copilot OpenRouter requests use the [company provider policy](https://github.com/popcre/shared-db/blob/main/docs/ai-provider-registry.md)
-with text and global scope. Settings reads the model catalog without a policy
-lookup because it sends no inference request. Configure a dedicated scoped
-login for the shared database before activating the integration. Put the
+Active Copilot, analysis, and resolution requests use the issue worker and its
+provider-native AI clients. Settings reads the OpenRouter model catalog. The
+legacy OpenRouter Chat Completions and Responses clients use the
+[company provider policy](https://github.com/popcre/shared-db/blob/main/docs/ai-provider-registry.md)
+with text and global scope when exercised in isolation. Configure the scoped
 login and CA in Coolify runtime settings. The connection URL omits query
-options. On refresh failure the app uses its last good rules. Without a
-successful read it defers the request. Call observations include provider,
-outcome and HTTP status where available.
+options. A remote read failure preserves the last successful policy, or defers
+the request when no policy has loaded. Call observations include provider,
+outcome and HTTP status where available. The deployed internal observation
+receiver separately records authenticated ai-devops OpenRouter outcomes.
 
 ## NAS API (`apps/nas-api`)
 
