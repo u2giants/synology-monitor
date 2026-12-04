@@ -455,7 +455,11 @@ calls `runIssueAgentV2` for each pending job.
 The 3-stage issue agent runs through `pipeline-v2.ts::runIssueAgentV2`.
 The app's existing native providers are the defaults. An explicitly
 configured OpenRouter stage model can use the same pipeline with the
-company provider registry.
+company provider registry. Registry routing follows popcre/shared-db#7499:
+blocked providers are always ignored; "validated performance" providers
+(status `validated`, or legacy `prefer`) are ordered cheapest first only when
+the model's central price snapshot is under 8 hours old; otherwise the request
+asks OpenRouter to sort every unblocked provider by price. Fallback stays on.
 
 One invocation of `runIssueAgentV2` is one job = one resumable step:
 

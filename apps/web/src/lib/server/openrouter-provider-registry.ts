@@ -5,9 +5,32 @@ const RULE_LIFETIME = 60 * 60 * 1000;
 const RETRY_DELAY = 30_000;
 const SLUG = /^[a-z0-9._-]+(?:\/[a-z0-9._-]+)*$/;
 
-type Tips = { max_tokens_cap?: number; no_strict_schema?: boolean };
-type Rule = { provider_slug: string; status: "allow" | "prefer" | "block"; request_tips: Tips | null };
-type Policy = { ignore: string[]; order: string[]; tips: Tips };
+type Tips = { max_tokens_cap?: number; no_strict_schema?: boolean; image_as_base64?: boolean };
+type Price = number | string | null | undefined;
+export type Rule = {
+  model_id?: string;
+  provider_slug: string;
+  task_scope?: string;
+  status: string;
+  request_tips: (Tips & Record<string, unknown>) | null;
+  price_prompt?: Price;
+  price_completion?: Price;
+  price_checked_at?: string | Date | null;
+};
+type Policy = {
+  ignore: string[];
+  order: string[];
+  tips: Tips;
+  /** "price" when the registry wants OpenRouter's cheapest-first routing over the unblocked list. */
+  sort?: "price";
+};
+
+export const TEXT_SCOPES = ["text"];
+// Owner rule (popcre/shared-db#7499): validated order is trusted only if prices were checked within 8 hours.
+export const PRICE_SNAPSHOT_FRESHNESS_MS = 8 * 60 * 60 * 1000;
+const VALIDATED = new Set(["validated", "prefer"]);
+const KNOWN_STATUS = new Set(["allow", "block", "validated", "prefer"]);
+const RULE_SLUG = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*$/;
 
 function cached<T>(load: (model: string) => Promise<T>) {
   const entries = new Map<string, { value: T; expires: number }>();
@@ -60,16 +83,25 @@ export async function reportReviewerOpenRouter(model: string, provider: string, 
   );
 }
 
-const rulesFor = cached(async model => {
-  const result = await registryDb().query<Rule>(
-    `SELECT provider_slug, status, request_tips
-     FROM core.ai_provider_registry
-     WHERE model_id = $1 AND task_scope IN ('text', '*')
-     ORDER BY task_scope, provider_slug`,
-    [model],
-  );
-  return result.rows;
-});
+// All rows of the model are read (any scope) because the price snapshot time is per model.
+const RULE_COLUMNS = "model_id, provider_slug, task_scope, status, request_tips";
+const PRICE_COLUMNS = "price_prompt, price_completion, price_checked_at";
+const ruleQuery = (columns: string) =>
+  `SELECT ${columns} FROM core.ai_provider_registry WHERE model_id = $1 ORDER BY task_scope, provider_slug`;
+
+export async function loadProviderRules(db: Pick<Pool, "query">, model: string): Promise<Rule[]> {
+  try {
+    return (await db.query<Rule>(ruleQuery(`${RULE_COLUMNS}, ${PRICE_COLUMNS}`), [model])).rows;
+  } catch (error) {
+    // Before the shared-db price migration is promoted (or before its column grants reach this role)
+    // the price columns are missing or unreadable; keep routing on the five original columns.
+    const code = (error as { code?: unknown }).code;
+    if (code !== "42703" && code !== "42501") throw error;
+    return (await db.query<Rule>(ruleQuery(RULE_COLUMNS), [model])).rows;
+  }
+}
+
+const rulesFor = cached(model => loadProviderRules(registryDb(), model));
 
 const endpointsFor = cached(async model => {
   const path = model.split("/").map(encodeURIComponent).join("/");
@@ -83,32 +115,79 @@ const endpointsFor = cached(async model => {
   );
 });
 
-export function resolveTextPolicy(rules: Rule[], endpoints: string[]): Policy {
+function parsePrice(value: Price) {
+  if (value === null || value === undefined || value === "") return null;
+  const price = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(price) && price >= 0 ? price : null;
+}
+
+function rulePrice(rule: Rule) {
+  const prompt = parsePrice(rule.price_prompt);
+  const completion = parsePrice(rule.price_completion);
+  return prompt === null || completion === null ? null : prompt + completion;
+}
+
+function snapshotIsFresh(rules: Rule[], now: number) {
+  let latest = -Infinity;
+  for (const { price_checked_at: checked } of rules) {
+    if (!checked) continue;
+    const time = checked instanceof Date ? checked.getTime() : Date.parse(checked);
+    if (Number.isFinite(time)) latest = Math.max(latest, time);
+  }
+  return Number.isFinite(latest) && now - latest <= PRICE_SNAPSHOT_FRESHNESS_MS;
+}
+
+/**
+ * The company provider rule (popcre/shared-db#7499, docs/ai-provider-registry.md in shared-db):
+ * blocks always go to `ignore`; validated (or legacy `prefer`) providers are ordered cheapest first
+ * only while the model's price snapshot is under 8 hours old, otherwise OpenRouter sorts the full
+ * unblocked list by price. `rules` are every registry row of the model; `scopes` picks the matching ones.
+ */
+export function resolveTextPolicy(
+  rules: Rule[], endpoints: string[], scopes: string[] = TEXT_SCOPES, now = Date.now(),
+): Policy {
+  const fresh = snapshotIsFresh(rules, now);
   const matches = new Map<string, Rule[]>();
   for (const rule of rules) {
-    const slug = rule.provider_slug.toLowerCase();
-    const tags = slug.endsWith("/*")
-      ? endpoints.filter(tag => tag.startsWith(slug.slice(0, -1)))
-      : [slug];
+    if (!KNOWN_STATUS.has(rule.status)) continue;
+    if (rule.task_scope !== undefined && rule.task_scope !== "*" && !scopes.includes(rule.task_scope)) continue;
+    const slug = rule.provider_slug.trim().toLowerCase();
+    const family = slug.endsWith("/*") ? slug.slice(0, -2) : null;
+    if (!RULE_SLUG.test(family ?? slug)) continue;
+    const tags = family !== null ? endpoints.filter(tag => tag.startsWith(`${family}/`)) : [slug];
     for (const tag of tags) {
       const previous = matches.get(tag) ?? [];
       matches.set(tag, [...previous, rule]);
     }
   }
   const policy: Policy = { ignore: [], order: [], tips: {} };
+  const validated: Array<{ tag: string; price: number | null }> = [];
   for (const [tag, applicable] of matches) {
     if (applicable.some(rule => rule.status === "block")) {
       policy.ignore.push(tag);
       continue;
     }
-    if (applicable.some(rule => rule.status === "prefer")) policy.order.push(tag);
+    const chosen = applicable.filter(rule => VALIDATED.has(rule.status));
+    if (chosen.length) {
+      const prices = chosen.map(rulePrice).filter((price): price is number => price !== null);
+      validated.push({ tag, price: prices.length ? Math.min(...prices) : null });
+    }
     for (const { request_tips: tips } of applicable) {
-      if (tips?.no_strict_schema) policy.tips.no_strict_schema = true;
+      if (tips?.no_strict_schema === true) policy.tips.no_strict_schema = true;
+      if (tips?.image_as_base64 === true) policy.tips.image_as_base64 = true;
       const cap = tips?.max_tokens_cap;
       if (typeof cap === "number" && Number.isInteger(cap) && cap > 0) {
         policy.tips.max_tokens_cap = Math.min(policy.tips.max_tokens_cap ?? cap, cap);
       }
     }
+  }
+  if (fresh && validated.length) {
+    validated.sort((a, b) =>
+      a.price === b.price ? a.tag.localeCompare(b.tag)
+        : a.price === null ? 1 : b.price === null ? -1 : a.price - b.price || a.tag.localeCompare(b.tag));
+    policy.order = validated.map(({ tag }) => tag);
+  } else {
+    policy.sort = "price";
   }
   return policy;
 }
@@ -121,14 +200,31 @@ export type OpenRouterPayload = {
   text?: { format?: { strict?: boolean } };
 };
 
+function stringList(value: unknown) {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+// A caller hard pin (allow_fallbacks false with order/only) keeps its routing; the registry only adds blocks.
+function routeProvider(caller: Record<string, unknown> | undefined, policy: Policy) {
+  const provider: Record<string, unknown> = { ...caller };
+  const ignore = [...new Set([...stringList(caller?.ignore), ...policy.ignore])];
+  if (ignore.length) provider.ignore = ignore;
+  const callerOrder = stringList(caller?.order);
+  const hardPin = caller?.allow_fallbacks === false && (callerOrder.length > 0 || stringList(caller?.only).length > 0);
+  if (hardPin) return provider;
+  if (policy.order.length) {
+    provider.order = [...new Set([...policy.order, ...callerOrder])];
+    if (caller?.allow_fallbacks === undefined) provider.allow_fallbacks = true;
+  } else if (policy.sort && caller?.sort === undefined && callerOrder.length === 0) {
+    provider.sort = policy.sort;
+  }
+  return provider;
+}
+
 export function applyTextPolicy<T extends OpenRouterPayload>(request: T, policy: Policy, mode: "chat" | "responses") {
-  const { ignore, order, tips } = policy;
+  const { tips } = policy;
   const tokenField = mode === "chat" ? "max_tokens" : "max_output_tokens";
-  const provider = {
-    ...request.provider,
-    ...(ignore.length ? { ignore } : {}),
-    ...(order.length ? { order } : {}),
-  };
+  const provider = routeProvider(request.provider, policy);
   return {
     ...request,
     ...(Object.keys(provider).length ? { provider } : {}),
