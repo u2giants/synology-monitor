@@ -95,7 +95,12 @@ Coolify after the image is built has no effect — a new image build is required
 | `NAS_EDGE2_API_SIGNING_KEY` | Must match `NAS_API_APPROVAL_SIGNING_KEY` on NAS 2 | Runtime |
 | `ANTHROPIC_API_KEY` | Anthropic / Claude provider for the 3-stage pipeline; presence lists its models in the live AI-stage dropdowns | Runtime |
 | `OPENAI_API_KEY` | OpenAI provider (3-stage pipeline + live dropdowns); also fallback signing key for copilot actions | Runtime |
-| `OPENROUTER_API_KEY` | Copilot chat + the **copilot** model-picker dropdown (`/api/models`, Settings page). Not used by the 3-stage AI-stage dropdowns | Runtime |
+| `OPENROUTER_API_KEY` | OpenRouter Settings catalog, the OpenRouter model selected for AI Stages, legacy diagnosis and remediation clients, and a fallback for action signing | Runtime |
+| `OPENROUTER_STAGE_MODEL` | Optional OpenRouter text model in `author/model` format. Offers one explicit OpenRouter choice in AI Stages and enables its authenticated AI health check. Existing saved selections and stage defaults keep their current providers | Runtime |
+| `OPENROUTER_REGISTRY_DATABASE_URL` | Server-only `monitor_ai_routing_runtime` login for OpenRouter inference. Reads the five routing fields and calls `core.report_monitor_ai_provider_observation` | Runtime |
+| `OPENROUTER_REGISTRY_CA_CERT` | Trusted Supabase pooler CA certificate in PEM form | Runtime |
+| `OPENROUTER_REVIEWER_REPORTER_DATABASE_URL` | Server-only `ai_devops_provider_reporter` login. Invokes only the ai-devops observation function | Runtime |
+| `OPENROUTER_REVIEWER_REPORTER_TOKEN` | Dedicated token for the internal reviewer observation endpoint. Share with ai-devops through its protected runtime store | Runtime |
 
 ### Optional AI providers
 
@@ -138,6 +143,22 @@ gating.
 | `COPILOT_ADMIN_EMAILS` | Comma-separated accounts allowed to execute copilot actions |
 
 ---
+
+
+Active Copilot, analysis, and resolution requests use the issue worker. When
+`OPENROUTER_STAGE_MODEL` is configured, the AI Stages model list verifies text
+and JSON support through the account's OpenRouter catalog. The authenticated
+`/api/ai-health` check uses the same stage client and returns the response ID
+and serving provider when known.
+
+All OpenRouter inference clients use the
+[company provider policy](https://github.com/popcre/shared-db/blob/main/docs/ai-provider-registry.md)
+with text and global scope. Configure the scoped login and CA in Coolify
+runtime settings. The connection URL omits query options. A remote read
+failure preserves the last successful policy, or defers the request when no
+policy has loaded. Call observations include provider, outcome and HTTP
+status where available. The internal observation receiver separately records
+authenticated ai-devops OpenRouter outcomes.
 
 ## NAS API (`apps/nas-api`)
 
@@ -283,8 +304,8 @@ selected model's capabilities are derived rather than catalog-backed, and builds
 the copy-spec clipboard payload for asking another model which provider-native
 model best fits a stage. **To tune a specific model precisely** (its effort knob or
 tool-use), add a row to `MODEL_CATALOG` — the catalog always overrides the
-heuristic. The `OPENROUTER_API_KEY`-backed `/api/models` route is a *separate*
-dropdown for the copilot, not the 3-stage pipeline.
+heuristic. The Copilot's `/api/models` catalog and the AI Stages model catalog
+are separate. AI Stages exposes OpenRouter only through the configured stage model.
 
 ---
 

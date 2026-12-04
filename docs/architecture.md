@@ -452,8 +452,10 @@ calls `runIssueAgentV2` for each pending job.
 
 ## 3-stage AI issue-agent pipeline
 
-The only active pipeline as of 2026-05-30. The legacy 7-stage pipeline and
-OpenRouter inference path were removed. Entrypoint: `pipeline-v2.ts::runIssueAgentV2`.
+The 3-stage issue agent runs through `pipeline-v2.ts::runIssueAgentV2`.
+The app's existing native providers are the defaults. An explicitly
+configured OpenRouter stage model can use the same pipeline with the
+company provider registry.
 
 One invocation of `runIssueAgentV2` is one job = one resumable step:
 
@@ -819,11 +821,9 @@ only the evidence slice and per-turn instruction incur full token costs.
 
 ### Provider cache observability matters
 
-The issue agent calls providers directly so provider-specific cache controls and
-usage fields remain visible. Do not route the cached inference path through an
-aggregator that flattens request/response shapes. A thin wrapper for timeouts,
-retry classification, and normalized accounting is fine, but raw provider usage
-must still be persisted or inspectable.
+The issue agent preserves native provider-specific cache controls and persists
+raw usage alongside normalized accounting. Its separately selected OpenRouter
+stage model uses the aggregator's usage fields and the company provider policy.
 
 Provider-specific details that have caused bugs in similar systems:
 - Anthropic explicit cache reads/writes are reported as

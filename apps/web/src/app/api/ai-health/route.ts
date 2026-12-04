@@ -4,6 +4,7 @@ import type { AiProvider, EffortLevel } from "@synology-monitor/shared";
 import { callModel } from "@/lib/server/ai/call-model";
 import { block } from "@/lib/server/ai/context-compiler";
 import { AiCallError } from "@/lib/server/ai/providers";
+import { configuredOpenRouterStageModel } from "@/lib/server/openrouter-provider-registry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
  * (a representative cheap model, "reply OK"). Auth-gated; safe to run anytime.
  */
 
-const PING_MODEL: Record<AiProvider, string> = {
+const PING_MODEL: Record<Exclude<AiProvider, "openrouter">, string> = {
   anthropic: "claude-haiku-4-5-20251001",
   openai: "gpt-5.4-mini",
   gemini: "gemini-2.5-flash",
@@ -31,6 +32,7 @@ const PROBE_EFFORT: Record<AiProvider, EffortLevel> = {
   gemini: "minimal",
   deepseek: "minimal",
   qwen: "minimal",
+  openrouter: "minimal",
 };
 
 const KEY_ENVS: Record<AiProvider, string[]> = {
@@ -39,6 +41,7 @@ const KEY_ENVS: Record<AiProvider, string[]> = {
   gemini: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
   deepseek: ["DEEPSEEK_API_KEY"],
   qwen: ["DASHSCOPE_API_KEY"],
+  openrouter: ["OPENROUTER_API_KEY"],
 };
 
 const PROVIDERS = Object.keys(PING_MODEL) as AiProvider[];
@@ -52,16 +55,21 @@ export async function GET() {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
+  const providers = process.env.OPENROUTER_STAGE_MODEL?.trim()
+    ? [...PROVIDERS, "openrouter" as const]
+    : PROVIDERS;
   const results = await Promise.all(
-    PROVIDERS.map(async (provider) => {
+    providers.map(async (provider) => {
+      let model = provider === "openrouter" ? "openrouter" : PING_MODEL[provider];
       const keyPresent = KEY_ENVS[provider].some((e) => !!process.env[e]);
       if (!keyPresent) {
-        return { provider, model: PING_MODEL[provider], keyPresent: false, ok: false, keyValid: false, error: "key env var not set" };
+        return { provider, model, keyPresent: false, ok: false, keyValid: false, error: "key env var not set" };
       }
       const started = Date.now();
       try {
+        if (provider === "openrouter") model = configuredOpenRouterStageModel()?.stageId ?? model;
         const r = await callModel({
-          model: PING_MODEL[provider],
+          model,
           effort: PROBE_EFFORT[provider],
           // Generous so reasoning models don't exhaust the budget before emitting
           // visible text (a tiny cap yields finish_reason=length with empty output).
@@ -73,13 +81,14 @@ export async function GET() {
         });
         return {
           provider,
-          model: PING_MODEL[provider],
+          model,
           keyPresent: true,
           ok: true,
           keyValid: true,
           latencyMs: Date.now() - started,
           sample: r.text.slice(0, 40),
           cacheStyle: r.cacheStyle,
+          ...(provider === "openrouter" ? { responseId: r.responseId, servingProvider: r.servingProvider } : {}),
         };
       } catch (err) {
         // A non-auth error (e.g. a 400 about a parameter, or an unavailable model)
@@ -89,7 +98,7 @@ export async function GET() {
         const keyValid = kind !== "missing_key" && kind !== "auth";
         return {
           provider,
-          model: PING_MODEL[provider],
+          model,
           keyPresent: true,
           ok: false,
           keyValid,

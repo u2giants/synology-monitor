@@ -82,8 +82,10 @@ export interface ModelCallResult {
   rawUsage: unknown;
   finishReason: string | null;
   cacheStyle: CacheStyle;
-  /** Present for providers with a server-side session id to persist (Qwen). */
+  /** Provider response ID, used for session continuity and diagnostics. */
   responseId?: string;
+  /** OpenRouter endpoint that served the response, when available. */
+  servingProvider?: string;
   /** Tool rounds executed this turn, in order, for transcript persistence (§7). */
   toolCalls?: ToolCallRecord[];
   /** True if the tool loop hit maxToolIterations before a final answer. */

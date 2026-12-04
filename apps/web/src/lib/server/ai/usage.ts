@@ -128,6 +128,7 @@ export const USAGE_NORMALIZERS: Record<AiProvider, (raw: unknown) => NormalizedU
   gemini: normalizeGemini,
   deepseek: normalizeDeepSeek,
   qwen: normalizeQwen,
+  openrouter: normalizeOpenAI,
 };
 
 export function normalizeUsage(provider: AiProvider, raw: unknown): NormalizedUsage {

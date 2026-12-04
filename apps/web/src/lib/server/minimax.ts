@@ -4,6 +4,7 @@
  * Model is configurable in Settings > AI Models.
  */
 
+import { OPENROUTER_METADATA, prepareOpenRouter, reportOpenRouter } from "./openrouter-provider-registry";
 import { getDiagnosisModel } from "./ai-settings";
 
 interface MinimaxOptions {
@@ -14,6 +15,7 @@ interface MinimaxOptions {
 interface MinimaxResponse {
   content: string | null;
   error?: string;
+  report?: (outcome: "ok" | "schema_invalid") => Promise<void>;
 }
 
 interface SanitizeResult {
@@ -125,31 +127,35 @@ export async function callMinimax(
     return { content: null, error: "OPENROUTER_API_KEY not configured" };
   }
 
+  let sent = false;
   try {
-    const requestBody: Record<string, unknown> = {
+    const requestBody = {
       model,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
       max_tokens: maxTokens,
+      ...(options.json ? { response_format: { type: "json_object" } } : {}),
     };
+    const routedBody = await prepareOpenRouter(requestBody, "chat");
 
-    if (options.json) {
-      requestBody.response_format = { type: "json_object" };
-    }
-
+    sent = true;
     const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...OPENROUTER_METADATA,
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify(requestBody),
+      body: JSON.stringify(routedBody),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
+      let errorBody = {};
+      try { errorBody = JSON.parse(errorText); } catch { /* HTTP status is sufficient. */ }
+      await reportOpenRouter(model, response.status === 408 ? "timeout" : "http_error", errorBody, response.status);
       console.error(`[Minimax] API error ${response.status}: ${errorText}`);
       let detail = `API error ${response.status}`;
       try {
@@ -165,6 +171,7 @@ export async function callMinimax(
     let content = data.choices?.[0]?.message?.content ?? "";
 
     if (!content) {
+      await reportOpenRouter(model, "other", data);
       console.error("[Minimax] No content in response:", JSON.stringify(data).slice(0, 300));
       return { content: null, error: "No content in response" };
     }
@@ -175,8 +182,13 @@ export async function callMinimax(
     content = content.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/, "");
     content = content.trim();
 
+    if (options.json) {
+      return { content, report: outcome => reportOpenRouter(model, outcome, data) };
+    }
+    await reportOpenRouter(model, "ok", data);
     return { content };
   } catch (error) {
+    if (sent) await reportOpenRouter(model, "other");
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error(`[Minimax] Request failed: ${message}`);
     return { content: null, error: message };
@@ -239,6 +251,7 @@ export async function callMinimaxJSON<T>(
   // Attempt 1: direct parse
   try {
     const data = JSON.parse(result.content) as T;
+    await result.report?.("ok");
     return { data };
   } catch { /* fall through */ }
 
@@ -251,6 +264,7 @@ export async function callMinimaxJSON<T>(
     // Attempt 3: parse the candidate as-is
     try {
       const data = JSON.parse(candidate) as T;
+      await result.report?.("ok");
       return { data };
     } catch { /* fall through */ }
 
@@ -258,11 +272,13 @@ export async function callMinimaxJSON<T>(
     try {
       const repaired = repairTruncatedJSON(candidate);
       const data = JSON.parse(repaired) as T;
+      await result.report?.("ok");
       console.warn("[Minimax] Parsed after JSON repair — response was likely truncated");
       return { data };
     } catch { /* fall through */ }
   }
 
+  await result.report?.("schema_invalid");
   console.error("[Minimax] Failed to parse JSON response:", result.content.slice(0, 500));
   return { data: null, error: `Failed to parse JSON response. Model returned: ${result.content.slice(0, 200)}...` };
 }

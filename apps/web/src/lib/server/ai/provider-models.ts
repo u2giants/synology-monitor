@@ -19,6 +19,7 @@ import {
   type AiProvider,
   type ModelDescriptor,
 } from "@synology-monitor/shared";
+import { configuredOpenRouterStageModel, OPENROUTER } from "../openrouter-provider-registry";
 
 export interface ProviderModelStatus {
   provider: AiProvider;
@@ -42,6 +43,7 @@ const KEY_ENVS: Record<AiProvider, string[]> = {
   gemini: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
   deepseek: ["DEEPSEEK_API_KEY"],
   qwen: ["DASHSCOPE_API_KEY"],
+  openrouter: ["OPENROUTER_API_KEY"],
 };
 
 const PROVIDERS = Object.keys(KEY_ENVS) as AiProvider[];
@@ -89,6 +91,39 @@ async function listOpenAICompatible(key: string, base: string): Promise<string[]
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = (await res.json()) as { data?: Array<{ id: string }> };
   return (json.data ?? []).map((m) => m.id);
+}
+
+async function listConfiguredOpenRouterModel(key: string): Promise<ModelDescriptor[]> {
+  const configured = configuredOpenRouterStageModel();
+  if (!configured) return [];
+  const res = await fetch(`${OPENROUTER}/models/user`, {
+    headers: { Authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = (await res.json()) as {
+    data?: Array<{
+      id: string;
+      name?: string;
+      supported_parameters?: string[];
+      architecture?: { output_modalities?: string[] };
+    }>;
+  };
+  const model = json.data?.find(({ id }) => id === configured.model);
+  const parameters = model?.supported_parameters;
+  if (!model?.architecture?.output_modalities?.includes("text") || !parameters?.includes("response_format")) {
+    throw new Error("The configured OpenRouter stage model is unavailable or lacks text and JSON response support");
+  }
+  return [{
+    id: configured.stageId,
+    label: model.name ? `${model.name} (OpenRouter)` : configured.stageId,
+    provider: "openrouter",
+    effortControl: "none",
+    effortLevels: [],
+    toolUse: parameters.includes("tools"),
+    structuredOutput: true,
+    cache: "automatic_prefix",
+  }];
 }
 
 async function listGemini(key: string): Promise<string[]> {
@@ -154,7 +189,7 @@ export async function getProviderModels(force = false): Promise<ProviderModelsRe
   if (!force && cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.data;
 
   const perProvider = await Promise.all(
-    PROVIDERS.map(
+    PROVIDERS.filter(provider => provider !== "openrouter" || process.env.OPENROUTER_STAGE_MODEL?.trim()).map(
       async (
         provider,
       ): Promise<{ status: ProviderModelStatus; models: ModelDescriptor[] }> => {
@@ -166,6 +201,10 @@ export async function getProviderModels(force = false): Promise<ProviderModelsRe
           };
         }
         try {
+          if (provider === "openrouter") {
+            const models = await listConfiguredOpenRouterModel(key);
+            return { status: { provider, keyPresent: true, ok: true, count: models.length, source: "live" }, models };
+          }
           const ids = await listFor(provider, key);
           // Union live ids with this provider's catalog rows: curated metadata is
           // never lost, and a sparse list endpoint can't hide a known-good model.

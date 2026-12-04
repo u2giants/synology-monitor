@@ -20,6 +20,14 @@ import type { NormalizedUsage } from "../usage";
 import { addUsage, emptyUsage, normalizeDeepSeek, normalizeOpenAI, normalizeQwen } from "../usage";
 import type { CompiledContext } from "../context-compiler";
 import {
+  configuredOpenRouterStageModel,
+  observedOpenRouterProvider,
+  OPENROUTER,
+  OPENROUTER_METADATA,
+  prepareOpenRouter,
+  reportOpenRouter,
+} from "../../openrouter-provider-registry";
+import {
   AiCallError,
   classifyStatus,
   type ChatMessage,
@@ -87,6 +95,10 @@ function makeClient(config: OpenAICompatConfig): ProviderClient {
   return {
     provider: config.provider,
     async call(params: ModelCallParams): Promise<ModelCallResult> {
+      const openRouterModel = config.provider === "openrouter" ? configuredOpenRouterStageModel() : null;
+      if (config.provider === "openrouter" && openRouterModel?.stageId !== params.model) {
+        throw new AiCallError("unknown", config.provider, "OpenRouter stage model is not configured");
+      }
       const openai = getSdk();
       const { context, effort } = params;
 
@@ -111,23 +123,33 @@ function makeClient(config: OpenAICompatConfig): ProviderClient {
       try {
         for (let iter = 0; ; iter += 1) {
           const forceFinal = tools && iter + 1 >= maxIterations;
-          const body: Record<string, unknown> = {
-            model: params.model,
+          const body = {
+            model: openRouterModel?.model ?? params.model,
             messages,
             [config.maxTokensField]: params.maxTokens,
+            ...(params.json ? { response_format: { type: "json_object" as const } } : {}),
+            ...(effort.kind === "openai" ? { reasoning_effort: effort.reasoningEffort } : {}),
+            ...(config.sendPromptCacheKey && params.cacheKey ? { prompt_cache_key: params.cacheKey } : {}),
+            ...(tools ? { tools, tool_choice: forceFinal ? "none" as const : "auto" as const } : {}),
           };
-          if (params.json) body.response_format = { type: "json_object" };
-          if (effort.kind === "openai") body.reasoning_effort = effort.reasoningEffort;
-          if (config.sendPromptCacheKey && params.cacheKey) body.prompt_cache_key = params.cacheKey;
-          if (tools) {
-            body.tools = tools;
-            body.tool_choice = forceFinal ? "none" : "auto";
+          const routed = openRouterModel
+            ? await prepareOpenRouter({ ...body, provider: { require_parameters: true } }, "chat")
+            : body;
+          let response: OpenAI.Chat.ChatCompletion;
+          try {
+            response = await openai.chat.completions.create(routed, {
+              signal: params.signal,
+              headers: openRouterModel ? OPENROUTER_METADATA : undefined,
+            });
+          } catch (error) {
+            if (openRouterModel) {
+              const apiError = error instanceof OpenAI.APIError ? error : undefined;
+              const status = apiError?.status;
+              await reportOpenRouter(openRouterModel.model, status === 408 ? "timeout" : status ? "http_error" : "other",
+                { error: apiError?.error }, status);
+            }
+            throw error;
           }
-
-          const response = (await openai.chat.completions.create(
-            body as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming,
-            { signal: params.signal },
-          )) as OpenAI.Chat.ChatCompletion;
 
           usage = addUsage(usage, config.normalize(response.usage));
           rawUsage = response.usage;
@@ -135,6 +157,14 @@ function makeClient(config: OpenAICompatConfig): ProviderClient {
           const choice = response.choices[0];
           finishReason = choice?.finish_reason ?? null;
           const requested = choice?.message?.tool_calls ?? [];
+          const routerResponse = openRouterModel
+            ? response as OpenAI.Chat.ChatCompletion & { provider?: unknown }
+            : null;
+          if (openRouterModel && routerResponse) {
+            await reportOpenRouter(openRouterModel.model,
+              choice?.message?.content || (tools && params.executeTool && requested.length) ? "ok" : "other",
+              routerResponse);
+          }
 
           if (!tools || !params.executeTool || requested.length === 0) {
             const text = choice?.message?.content ?? "";
@@ -152,6 +182,7 @@ function makeClient(config: OpenAICompatConfig): ProviderClient {
               finishReason,
               cacheStyle: config.cacheStyle,
               responseId,
+              ...(routerResponse ? { servingProvider: observedOpenRouterProvider(routerResponse) } : {}),
               toolCalls,
               toolIterationsExhausted,
             };
@@ -206,6 +237,15 @@ export const openaiClient = makeClient({
   normalize: normalizeOpenAI,
   maxTokensField: "max_completion_tokens",
   sendPromptCacheKey: true,
+});
+
+export const openRouterClient = makeClient({
+  provider: "openrouter",
+  keyEnv: "OPENROUTER_API_KEY",
+  baseURL: OPENROUTER,
+  cacheStyle: "automatic_prefix",
+  normalize: normalizeOpenAI,
+  maxTokensField: "max_tokens",
 });
 
 export const deepseekClient = makeClient({

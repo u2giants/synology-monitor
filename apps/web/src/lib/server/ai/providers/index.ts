@@ -7,7 +7,7 @@
 import type { AiProvider } from "@synology-monitor/shared";
 import { anthropicClient } from "./anthropic";
 import { geminiClient } from "./gemini";
-import { deepseekClient, openaiClient, qwenClient } from "./openai-compatible";
+import { deepseekClient, openaiClient, openRouterClient, qwenClient } from "./openai-compatible";
 import { AiCallError, type ProviderClient } from "./types";
 
 export const PROVIDER_CLIENTS: Record<AiProvider, ProviderClient> = {
@@ -16,6 +16,7 @@ export const PROVIDER_CLIENTS: Record<AiProvider, ProviderClient> = {
   gemini: geminiClient,
   deepseek: deepseekClient,
   qwen: qwenClient,
+  openrouter: openRouterClient,
 };
 
 export function getProviderClient(provider: AiProvider): ProviderClient {
