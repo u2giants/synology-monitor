@@ -53,6 +53,9 @@ jobs:
           node --test apps/web/scripts/search-embedding-watchdog.test.mjs apps/web/scripts/search-watchdog-entrypoint.test.mjs
           pnpm --filter @synology-monitor/web exec tsx --test src/lib/active-alerts.test.ts
 
+      - name: OpenRouter provider registry rule (shared-db consumer vectors)
+        run: pnpm --filter @synology-monitor/web exec tsx --test scripts/openrouter-provider-registry.test.ts
+
       # This workflow triggers on packages/shared/**, and stage2-reasoning.ts builds
       # its tool list straight from ALL_TOOL_DEFS (filtering !def.write) and executes
       # the shell those tools generate. So web ships the same tier-1 read tools the

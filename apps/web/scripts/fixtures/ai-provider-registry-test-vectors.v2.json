@@ -1,0 +1,764 @@
+{
+ "version": 2,
+ "cases": [
+  {
+   "name": "block_exact",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "block",
+     "task_scope": "vision_tagging",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [
+     "relace/fp4"
+    ],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "block_family_wildcard",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [
+    "sail-research/fp4",
+    "sail-research/fp8",
+    "wafer/us"
+   ],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "sail-research/*",
+     "status": "block",
+     "task_scope": "*",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [
+     "sail-research/fp4",
+     "sail-research/fp8"
+    ],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "block_wins_over_prefer",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "prefer",
+     "task_scope": "*",
+     "request_tips": {}
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "block",
+     "task_scope": "vision_tagging",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [
+     "relace/fp4"
+    ],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "prefer_without_snapshot_uses_price_sort",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "prefer",
+     "task_scope": "*",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "allow_is_informational",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "allow",
+     "task_scope": "*",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "scope_star_matches_all",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "text"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "block",
+     "task_scope": "*",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [
+     "relace/fp4"
+    ],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "scope_mismatch_ignored",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "text"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "block",
+     "task_scope": "vision_tagging",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "structured_vision_both_scopes",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging",
+    "structured_vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "block",
+     "task_scope": "vision_tagging",
+     "request_tips": {}
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "pareto-inference/nvfp4",
+     "status": "block",
+     "task_scope": "structured_vision_tagging",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [
+     "relace/fp4",
+     "pareto-inference/nvfp4"
+    ],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "hard_pin_respected",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "block",
+     "task_scope": "vision_tagging",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": {
+    "order": [
+     "morph/fp8"
+    ],
+    "allow_fallbacks": false
+   },
+   "expect": {
+    "ignore": [
+     "relace/fp4"
+    ],
+    "order": [
+     "morph/fp8"
+    ],
+    "allow_fallbacks": false,
+    "tips": {},
+    "sort": null
+   }
+  },
+  {
+   "name": "hard_pin_target_blocked",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "block",
+     "task_scope": "vision_tagging",
+     "request_tips": {}
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "prefer",
+     "task_scope": "*",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": {
+    "order": [
+     "relace/fp4"
+    ],
+    "allow_fallbacks": false
+   },
+   "expect": {
+    "ignore": [
+     "relace/fp4"
+    ],
+    "order": [
+     "relace/fp4"
+    ],
+    "allow_fallbacks": false,
+    "tips": {},
+    "sort": null
+   }
+  },
+  {
+   "name": "hard_pin_plus_registry_prefer",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "prefer",
+     "task_scope": "*",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": {
+    "order": [
+     "morph/fp8"
+    ],
+    "allow_fallbacks": false
+   },
+   "expect": {
+    "ignore": [],
+    "order": [
+     "morph/fp8"
+    ],
+    "allow_fallbacks": false,
+    "tips": {},
+    "sort": null
+   }
+  },
+  {
+   "name": "no_rules_loaded_passthrough",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [],
+   "caller_provider": {
+    "order": [
+     "morph/fp8"
+    ],
+    "allow_fallbacks": false
+   },
+   "expect": {
+    "ignore": [],
+    "order": [
+     "morph/fp8"
+    ],
+    "allow_fallbacks": false,
+    "tips": {},
+    "sort": null
+   }
+  },
+  {
+   "name": "tips_merge_max_tokens_min",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "allow",
+     "task_scope": "*",
+     "request_tips": {
+      "max_tokens_cap": 800,
+      "unknown_key": true
+     }
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "morph/fp8",
+     "status": "allow",
+     "task_scope": "*",
+     "request_tips": {
+      "max_tokens_cap": 300
+     }
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {
+     "max_tokens_cap": 300
+    },
+    "sort": "price"
+   }
+  },
+  {
+   "name": "tips_image_as_base64",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "allow",
+     "task_scope": "*",
+     "request_tips": {
+      "image_as_base64": true
+     }
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {
+     "image_as_base64": true
+    },
+    "sort": "price"
+   }
+  },
+  {
+   "name": "unknown_status_ignored",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "unknown",
+     "task_scope": "*",
+     "request_tips": {
+      "image_as_base64": true
+     }
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "malformed_slug_ignored",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "../x",
+     "status": "block",
+     "task_scope": "*",
+     "request_tips": {}
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "A B",
+     "status": "prefer",
+     "task_scope": "*",
+     "request_tips": {}
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "validated_fresh_orders_cheapest_first",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "validated",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_prompt": "0.0000003",
+     "price_completion": "0.0000012",
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "deepinfra/fp8",
+     "status": "validated",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_prompt": 1e-07,
+     "price_completion": 4e-07,
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [
+     "deepinfra/fp8",
+     "wafer/us"
+    ],
+    "allow_fallbacks": true,
+    "tips": {},
+    "sort": null
+   }
+  },
+  {
+   "name": "prefer_alias_fresh_same_as_validated",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "prefer",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_prompt": 3e-07,
+     "price_completion": 1.2e-06,
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "deepinfra/fp8",
+     "status": "validated",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_prompt": 5e-07,
+     "price_completion": 1.5e-06,
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [
+     "wafer/us",
+     "deepinfra/fp8"
+    ],
+    "allow_fallbacks": true,
+    "tips": {},
+    "sort": null
+   }
+  },
+  {
+   "name": "validated_stale_snapshot_uses_price_sort",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "validated",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_prompt": 3e-07,
+     "price_completion": 1.2e-06,
+     "price_checked_at": "2026-12-04T12:59:59Z"
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "block",
+     "task_scope": "vision_tagging",
+     "request_tips": {},
+     "price_checked_at": "2026-12-04T12:59:59Z"
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [
+     "relace/fp4"
+    ],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "snapshot_is_per_model_any_row",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "validated",
+     "task_scope": "vision_tagging",
+     "request_tips": {},
+     "price_prompt": 3e-07,
+     "price_completion": 1.2e-06
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "relace/fp4",
+     "status": "allow",
+     "task_scope": "text",
+     "request_tips": {},
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [
+     "wafer/us"
+    ],
+    "allow_fallbacks": true,
+    "tips": {},
+    "sort": null
+   }
+  },
+  {
+   "name": "unpriced_validated_sorts_last",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "validated",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "deepinfra/fp8",
+     "status": "validated",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_prompt": 5e-07,
+     "price_completion": 1.5e-06,
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [],
+    "order": [
+     "deepinfra/fp8",
+     "wafer/us"
+    ],
+    "allow_fallbacks": true,
+    "tips": {},
+    "sort": null
+   }
+  },
+  {
+   "name": "fresh_block_wins_over_validated",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "validated",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_prompt": 3e-07,
+     "price_completion": 1.2e-06,
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    },
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "block",
+     "task_scope": "vision_tagging",
+     "request_tips": {},
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    }
+   ],
+   "caller_provider": null,
+   "expect": {
+    "ignore": [
+     "wafer/us"
+    ],
+    "order": [],
+    "allow_fallbacks": null,
+    "tips": {},
+    "sort": "price"
+   }
+  },
+  {
+   "name": "fresh_validated_hard_pin_respected",
+   "model": "z-ai/glm-5.3-flash",
+   "task_scopes": [
+    "vision_tagging"
+   ],
+   "endpoint_tags": [],
+   "rules": [
+    {
+     "model_id": "z-ai/glm-5.3-flash",
+     "provider_slug": "wafer/us",
+     "status": "validated",
+     "task_scope": "*",
+     "request_tips": {},
+     "price_prompt": 3e-07,
+     "price_completion": 1.2e-06,
+     "price_checked_at": "2026-12-04T18:00:00Z"
+    }
+   ],
+   "caller_provider": {
+    "order": [
+     "morph/fp8"
+    ],
+    "allow_fallbacks": false
+   },
+   "expect": {
+    "ignore": [],
+    "order": [
+     "morph/fp8"
+    ],
+    "allow_fallbacks": false,
+    "tips": {},
+    "sort": null
+   }
+  }
+ ],
+ "now": "2026-12-04T21:00:00Z"
+}
