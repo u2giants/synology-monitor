@@ -17,9 +17,9 @@ env:
 
 jobs:
   route:
-    uses: popcre/ai-devops/.github/workflows/edge-dev3-route.yml@main
+    uses: popcre/ai-devops/.github/workflows/edge-dev4-route.yml@main
     with:
-      heartbeat: ${{ vars.EDGE_DEV3_RUNNER_HEARTBEAT }}
+      heartbeat: ${{ vars.EDGE_DEV4_RUNNER_HEARTBEAT }}
       fallback: ubuntu-latest
 
   verify:
