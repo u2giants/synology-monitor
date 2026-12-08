@@ -399,7 +399,9 @@ If a secret is compromised:
 
 ### Leaked secrets in git history (2026-05-29 incident)
 
-On 2026-05-29, real NAS API secrets, relay tokens, a Supabase service-role key, and a NAS SSH password were found committed in example and recovery files. All values were redacted to placeholders, and `.env.runtime` was untracked and gitignored. **However, the leaked values remain in git history and must still be rotated by the owner.** Regenerate in the NAS `.env`, Coolify, and Supabase as appropriate. Do not consider them safe simply because the files were redacted — git history is public.
+On 2026-05-29, real NAS API secrets, relay tokens, a Supabase service-role key, and a NAS SSH password were found committed in example and recovery files. All values were redacted to placeholders, and `.env.runtime` was untracked and gitignored. The leaked values remain in public git history, so they were treated as compromised and replaced.
+
+**Status (checked 2026-12-07): all rotated.** Every live secret on the hetz containers (web, nas-mcp, relay) differs from the leaked values: `NAS_EDGE{1,2}_API_SECRET`, `NAS_EDGE{1,2}_API_SIGNING_KEY`, `RELAY_BEARER_TOKEN`, `RELAY_ADMIN_SECRET`, and the Supabase service-role key. The leaked service-role key belonged to the deleted Ohio project `qnjimovrsaacneqkggsn`. The `popdam` NAS password was changed on both units on 2026-10-01, and both NAS reject the leaked one. The web app's unused `NAS_EDGE{1,2}_PASSWORD` / `_SUDO_PASSWORD` env vars still hold that old, now-dead password; no code reads them.
 
 ## Monitoring deployments
 
