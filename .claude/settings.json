@@ -92,5 +92,9 @@
       "Bash(mkfs:*)",
       "Bash(dd:*)"
     ]
-  }
+  },
+  "enabledMcpjsonServers": [
+    "devops-mcp",
+    "synology-monitor"
+  ]
 }
