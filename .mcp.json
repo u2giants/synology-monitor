@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "devops-mcp": {
+      "command": "bash",
+      "args": [
+        "scripts/mcp/remote-mcp.sh",
+        "https://mcp.designflow.app/mcp",
+        "op://vibe_coding/f335s4oy3m6n74jmwj74hunrtu/devops_token"
+      ]
+    },
+    "synology-monitor": {
+      "command": "bash",
+      "args": [
+        "scripts/mcp/remote-mcp.sh",
+        "https://nas-mcp.designflow.app/mcp",
+        "op://vibe_coding/f335s4oy3m6n74jmwj74hunrtu/nas_token"
+      ]
+    }
+  }
+}
