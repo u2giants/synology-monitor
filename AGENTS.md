@@ -4,6 +4,8 @@ The complete document index is [`docs/INDEX.md`](docs/INDEX.md), generated from 
 
 This file is the canonical operating guide and a router for `u2giants/synology-monitor`: it routes, it does not contain. Quirks, incidents, pending work, NAS maintenance safety and credential detail live under `docs/` (pointers below). Every new Markdown file opens with the four-key header (`summary`, `kind`, `status`, `read-when`); then run `ai-doc-health --repo . --fix-index` and never hand-edit the index.
 
+**Ask staff only in a shared group chat (owner rule, 2026-12-22).** An AI never messages a staff member privately. It asks in the Teams group with that person, Albert and Albert's Claude, named `<Name>+Claude+Albert`. This grants no permission to send. [Full rule](https://github.com/popcre/shared-db/blob/main/docs/business-rules/company-operations-and-systems-of-record.md#ops-10-ai-asks-staff-only-in-a-shared-group-chat).
+
 ## Project summary
 
 Synology Monitor helps POP Creations operate two production Synology NAS units.
