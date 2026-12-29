@@ -99,8 +99,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
       issues: write
     steps:
       - name: Check out the branch under watch
@@ -124,10 +124,20 @@ jobs:
         shell: bash
         run: bash .doc-health-toolkit/tools/ci/doc-health-keeper.sh scan
 
+      - name: Mint the index repair token
+        id: index-token
+        if: steps.scan.outputs.index_stale == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.POP_AI_WATCHERS_APP_ID }}
+          private-key: ${{ secrets.POP_AI_WATCHERS_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Repair the index and keep one rolling issue
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          # Keep the existing publishing credential until the App can write Contents.
-          DOC_HEALTH_APP_TOKEN: ${{ github.token }}
+          DOC_HEALTH_APP_TOKEN: ${{ steps.index-token.outputs.token }}
         run: bash .doc-health-toolkit/tools/ci/doc-health-keeper.sh report
