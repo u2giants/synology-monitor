@@ -8,6 +8,8 @@ on:
   pull_request:
     paths:
       - '**/*.md'
+      - '**/*.csv'
+      - '**/*.txt'
       - '.doc-health.json'
       - '.doc-reachability.json'
   push:
@@ -29,7 +31,7 @@ permissions:
   contents: read
 
 env:
-  DOC_HEALTH_TOOLKIT_REF: d5991d28b519ab94fde67a969e78146614cc31f1
+  DOC_HEALTH_TOOLKIT_REF: 2fd8574933edf0e83c074973566367ab20edd590
 
 jobs:
   pull-request:
