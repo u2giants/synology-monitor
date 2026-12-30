@@ -18,11 +18,11 @@ Two folders missing from `edgesynology1` were restored from the read-only
 The restored `___OLD` tree contains 10,153 substantive files totaling
 426,409,478,832 bytes. `Color-your-hero` contains 420 substantive files
 totaling 17,970,452,927 bytes. The reported
-`Splatter Canvas/CVPTW01 WB/CPNT01BM Batman` folder is included.
+`Splatter Canvas/CVPTW01 WB/CPNT01BM WB/BM` folder is included.
 
 ## Diagnosis and deletion boundary
 
-Universal Search on `edgesynology1` retained an index entry for the Batman
+Universal Search on `edgesynology1` retained an index entry for the WB/BM
 folder after its live path disappeared, so “Open in File Station” correctly
 reported that the indexed destination no longer existed.
 
@@ -46,7 +46,7 @@ Final verification on `edgesynology1` confirmed:
 
 - `___OLD`: source and live manifests match.
 - `Color-your-hero`: source and live manifests match.
-- The Batman folder exists with its preserved metadata.
+- The WB/BM folder exists with its preserved metadata.
 - Temporary staging paths are absent.
 - The restore commands completed with exit code 0 and empty error output.
 
