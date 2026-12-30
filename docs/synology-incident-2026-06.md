@@ -268,7 +268,7 @@ Quick index:
 | B | `eth2` acquired unexpected DHCP IP `192.168.0.115` | edgesynology2 | Network config | Resolved |
 | C | BTRFS `corruption_errs 25` (cumulative counter) | edgesynology2 | Storage / BTRFS | Resolved (not a current concern) |
 | D | `/volume1/mac` share root mode `0000` → ShareSync `SynoEAStream` errors | edgesynology1 | Permissions / ShareSync | Resolved |
-| E | `IML\eperestrelo` denied access to `styleguides` (Disney/Mickey) | edgesynology1 | Sharing / Drive Team Folder | **Open** |
+| E | `IML\eperestrelo` denied access to `styleguides` (Disney/DYMM) | edgesynology1 | Sharing / Drive Team Folder | **Open** |
 | F | ShareSync repeated-download / re-index loop on a 204 MB Decor `.tif` | edgesynology1 (peer: edgesynology2) | Sync convergence | **Open** |
 
 ---
@@ -380,7 +380,7 @@ rewrites this metadata to `0000`* (see Open Questions above) applies to this inc
 
 ---
 
-## Incident E — `IML\eperestrelo` denied access to `styleguides` (Disney/Mickey)
+## Incident E — `IML\eperestrelo` denied access to `styleguides` (Disney/DY/MM)
 
 **Units affected:** edgesynology1
 **Date:** investigated 2026-06 (live)
@@ -388,7 +388,7 @@ rewrites this metadata to `0000`* (see Open Questions above) applies to this inc
 
 ### Symptom
 User `eperestrelo` cannot reach content under the `styleguides` Team Folder (specifically
-`Disney/Mickey/` and other brand folders). The user is real and Synology Drive did log activity
+`Disney/DYMM/` and other brand folders). The user is real and Synology Drive did log activity
 for them — `eperestrelo` appears in `/volume1/@synologydrive/log/cloud-workerd.log`.
 
 ### Investigation findings (live MCP)
@@ -416,7 +416,7 @@ share, the **actual Windows ACL on the folder should also be checked**, since if
 the ACL layer, adding a Drive member alone will not fix it.
 
 ### Open items
-- Verify real ACL (synoacl) on `Disney/Mickey` and the `styleguides` root.
+- Verify real ACL (synoacl) on `Disney/DYMM` and the `styleguides` root.
 - Confirm/deny the ViewId/membership claims via the Drive DB once a tool is available.
 - This is an access-control change → must be performed by Albert in the admin console, not by
   the assistant.
